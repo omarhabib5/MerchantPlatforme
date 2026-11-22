@@ -5,11 +5,11 @@ const mongoose = require('mongoose');
 
 const authRoutes = require('./src/routes/AuthRoutes');
 const productRoutes = require('./src/routes/productRoutes');
-const orderRoutes = require('./src/routes/orderRoutes');
+const orderRoutes = require('./src/routes/OrderRoutes');
 const expenseRoutes = require('./src/routes/ExpensesRoutes');
 
-const analyticsRoutes = require('./src/routes/Analyticsroutes ');
-const deliveryRoutes = require('./src/routes/deliveryRoutes');
+const analyticsRoutes = require('./src/routes/AnalyticsRoutes');
+const deliveryRoutes = require('./src/routes/DeliveryRoutes');
 const advisorRoutes = require('./src/routes/AdvisorRoutes');
 const billingRoutes = require('./src/routes/BillingRoutes');
 const errorHandler = require('./src/Middlware/Errorhandler');
@@ -53,8 +53,15 @@ app.get('/', (req, res) => res.json({ status: 'API running' }));
 // Must be mounted LAST — after all routes
 app.use(errorHandler);
 
+const mongoUri = String(process.env.MONGO_URI || '')
+  .trim()
+  .replace(/^(['"])(.*)\1$/, '$2');
+
+if (!/^mongodb(?:\+srv)?:\/\//.test(mongoUri)) {
+  console.error('MongoDB connection error: MONGO_URI must start with mongodb:// or mongodb+srv://');
+} else {
 mongoose
-  .connect(process.env.MONGO_URI)
+  .connect(mongoUri)
   .then(async () => {
     console.log('MongoDB connected');
 
@@ -78,3 +85,4 @@ mongoose
     app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
   })
   .catch((err) => console.error('MongoDB connection error:', err.message));
+}

@@ -1,9 +1,9 @@
 const express = require('express');
 const Product = require('../Model/Product');
-const authMiddleware = require('../Middlware/Auth'); // Adjusted import path to match your project structure
+const authMiddleware = require('../Middlware/Auth');
 
 const router = express.Router();
-router.use(authMiddleware); // every route below requires a logged-in merchant
+router.use(authMiddleware);
 
 // GET /api/products
 router.get('/', async (req, res) => {
@@ -21,20 +21,7 @@ router.get('/:id', async (req, res) => {
 // POST /api/products
 router.post('/', async (req, res) => {
   try {
-    const { name, description, buyingPrice, sellingPrice, stock, imageUrl, lowStockThreshold } = req.body;
-    const resolvedSellingPrice = sellingPrice ?? 0;
-    const resolvedBuyingPrice = buyingPrice ?? 0;
-    const product = await Product.create({
-      merchantId: req.merchantId,
-      name,
-      description,
-    
-      buyingPrice: resolvedBuyingPrice,
-      sellingPrice: resolvedSellingPrice,
-      stock,
-      imageUrl,
-      lowStockThreshold,
-    });
+    const product = await Product.create({ ...req.body, merchantId: req.merchantId });
     res.status(201).json(product);
   } catch (err) {
     res.status(400).json({ error: 'Invalid product data', details: err.message });
@@ -43,21 +30,10 @@ router.post('/', async (req, res) => {
 
 // PUT /api/products/:id
 router.put('/:id', async (req, res) => {
-  const payload = { ...req.body };
-  const resolvedSellingPrice = payload.sellingPrice ?? 0;
-  const resolvedBuyingPrice = payload.buyingPrice ?? 0;
-
-  if (resolvedSellingPrice !== undefined) {
-    payload.sellingPrice = resolvedSellingPrice;
-  }
-
-  if (resolvedBuyingPrice !== undefined) {
-    payload.buyingPrice = resolvedBuyingPrice;
-  }
-
+  const { merchantId, ...changes } = req.body;
   const product = await Product.findOneAndUpdate(
     { _id: req.params.id, merchantId: req.merchantId },
-    payload,
+    changes,
     { new: true, runValidators: true }
   );
   if (!product) return res.status(404).json({ error: 'Product not found' });
