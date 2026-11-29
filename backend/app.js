@@ -4,7 +4,7 @@ const cors = require('cors');
 const mongoose = require('mongoose');
 
 const authRoutes = require('./src/routes/AuthRoutes');
-const productRoutes = require('./src/routes/productRoutes');
+const productRoutes = require('./src/routes/ProductRoutes');
 const orderRoutes = require('./src/routes/OrderRoutes');
 const expenseRoutes = require('./src/routes/ExpensesRoutes');
 
@@ -60,29 +60,29 @@ const mongoUri = String(process.env.MONGO_URI || '')
 if (!/^mongodb(?:\+srv)?:\/\//.test(mongoUri)) {
   console.error('MongoDB connection error: MONGO_URI must start with mongodb:// or mongodb+srv://');
 } else {
-mongoose
-  .connect(mongoUri)
-  .then(async () => {
-    console.log('MongoDB connected');
+  mongoose
+    .connect(mongoUri)
+    .then(async () => {
+      console.log('MongoDB connected');
 
-    try {
-      const merchantCollection = mongoose.connection.db.collection('merchants');
-      const indexes = await merchantCollection.indexes();
-      const hasLegacyIndex = indexes.some((index) => index.name === 'facebookUserId_1');
+      try {
+        const merchantCollection = mongoose.connection.db.collection('merchants');
+        const indexes = await merchantCollection.indexes();
+        const hasLegacyIndex = indexes.some((index) => index.name === 'facebookUserId_1');
 
-      if (hasLegacyIndex) {
-        await merchantCollection.dropIndex('facebookUserId_1');
-        console.log('Dropped legacy unique facebookUserId index');
+        if (hasLegacyIndex) {
+          await merchantCollection.dropIndex('facebookUserId_1');
+          console.log('Dropped legacy unique facebookUserId index');
+        }
+
+        await merchantCollection.createIndex({ facebookUserId: 1 }, { unique: true, sparse: true });
+        console.log('Ensured merchant facebookUserId index is sparse/unique');
+      } catch (indexErr) {
+        console.error('Merchant index repair failed:', indexErr.message);
       }
 
-      await merchantCollection.createIndex({ facebookUserId: 1 }, { unique: true, sparse: true });
-      console.log('Ensured merchant facebookUserId index is sparse/unique');
-    } catch (indexErr) {
-      console.error('Merchant index repair failed:', indexErr.message);
-    }
-
-    const PORT = process.env.PORT || 5000;
-    app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-  })
-  .catch((err) => console.error('MongoDB connection error:', err.message));
+      const PORT = process.env.PORT || 5000;
+      app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+    })
+    .catch((err) => console.error('MongoDB connection error:', err.message));
 }
