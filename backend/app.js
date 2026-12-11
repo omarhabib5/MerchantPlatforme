@@ -16,7 +16,21 @@ const errorHandler = require('./src/Middlware/Errorhandler');
 
 const app = express();
 
-app.use(cors());
+const allowedOrigins = (process.env.CORS_ORIGINS || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:4200'))
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (origin && allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      callback(null, false);
+    },
+  })
+);
 
 // IMPORTANT: the webhook route needs the raw body to verify Meta's signature,
 // so we capture it here before the normal JSON parser runs.
@@ -42,11 +56,11 @@ app.use('/api/advisor', advisorRoutes);
 app.use('/api/billing', billingRoutes);
 
 // Only mount test-only routes outside production — never reachable once deployed live
-if (process.env.NODE_ENV !== 'production') {
-  const testRoutes = require('./src/routes/testRoute');
-  app.use('/api/test', testRoutes);
-  console.log('⚠️  Test routes mounted at /api/test (development only)');
-}
+//if (process.env.NODE_ENV !== 'production') {
+  //const testRoutes = require('./src/routes/testRoute');
+  //app.use('/api/test', testRoutes);
+  //console.log('⚠️  Test routes mounted at /api/test (development only)');
+//}
 
 app.get('/', (req, res) => res.json({ status: 'API running' }));
 

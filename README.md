@@ -70,6 +70,15 @@ The dashboard is available at [http://localhost](http://localhost). Nginx
 serves the Angular application on port 80 and forwards `/api/` requests to the
 backend container on port 5000.
 
+The backend only allows cross-origin browser requests from origins listed in
+`CORS_ORIGINS` in `backend/.env`, as a comma-separated list (for example,
+`https://dashboard.example.com`). Use the origin only: scheme, hostname, and
+optional port, without a path or trailing slash. Local development defaults to
+`http://localhost:4200`; production has no cross-origin origins allowed unless
+you configure them. Same-origin requests through Nginx do not need a CORS
+allowlist entry. CORS is not authentication and does not block tools such as
+curl or Postman; protected API routes still require a valid login token.
+
 To stop the deployment:
 
 ```powershell
